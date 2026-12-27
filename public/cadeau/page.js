@@ -14,7 +14,7 @@
   tous('[data-fini]').forEach(function (e) { e.hidden = ouverte; });
   if (ouverte) {
     var j = Math.floor((FIN - Date.now()) / 864e5);
-    $('reste').textContent = j > 1 ? ', plus que ' + j + ' jours' : j === 1 ? ', plus qu’un jour' : ', c’est le dernier jour';
+    $('reste').textContent = j > 1 ? ' · plus que ' + j + ' jours' : j === 1 ? ' · plus qu’un jour' : ' · dernier jour';
   } else document.title = 'Site web + outil de gestion | Impact Tech';
   tous('[data-wa]').forEach(function (a) { a.href = WA + encodeURIComponent('Bonjour Impact Tech, je viens de la page cadeau. Je veux un site web et un outil de gestion.'); });
 
@@ -99,9 +99,25 @@
   });
   montre(0);
 
-  // ---- bouton fixe sur téléphone : visible entre le haut et le formulaire ----
+  // ---- comparaisons avant / après (même principe que /livre) ----
+  var CAPS = { site: 'Avant : on cherche ton nom, rien ne sort. Après : tes clients te trouvent et t’écrivent, même la nuit.', gestion: 'Avant : une vente oubliée dans le cahier. Après : chaque vente est notée et le stock se met à jour, même hors connexion.' };
+  var onglets = tous('.ba-tabs button'), calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  onglets.forEach(function (b) { b.addEventListener('click', function () {
+    onglets.forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    tous('.ba').forEach(function (x) { x.classList.toggle('on', x.id === 'ba-' + b.dataset.ba); }); $('ba-cap').textContent = CAPS[b.dataset.ba];
+  }); });
+  tous('.ba').forEach(function (el) {
+    var i = el.querySelector('input'), fait = false, pose = function (v) { el.style.setProperty('--p', v + '%'); };
+    i.addEventListener('input', function () { fait = true; pose(i.value); });
+    if (calme || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function (e, io) { if (!e[0].isIntersecting || fait) return; io.disconnect(); var s = null, touche = false; i.addEventListener('input', function () { touche = true; }, { once: true });
+      requestAnimationFrame(function pas(t) { if (touche) return; s = s || t; var k = Math.min(1, (t - s) / 1600), v = 50 + Math.sin(k * Math.PI * 2) * 30 * (1 - k); pose(v); i.value = v; if (k < 1) requestAnimationFrame(pas); });
+    }, { threshold: .5 }).observe(el);
+  });
+
+  // ---- bouton fixe sur téléphone : visible seulement si aucun autre bouton ni le formulaire ne l'est ----
   if ('IntersectionObserver' in window) {
-    var vus = {}, io = new IntersectionObserver(function (l) { l.forEach(function (x) { vus[x.target.id] = x.isIntersecting; }); $('fixe').classList.toggle('vu', !vus.haut && !vus.projet); });
-    io.observe($('haut')); io.observe($('projet'));
+    var vus = [], io = new IntersectionObserver(function (l) { l.forEach(function (x) { var k = vus.indexOf(x.target); if (x.isIntersecting && k < 0) vus.push(x.target); else if (!x.isIntersecting && k >= 0) vus.splice(k, 1); }); $('fixe').classList.toggle('vu', !vus.length); });
+    [$('haut'), $('projet')].concat(tous('main .achat')).forEach(function (e) { io.observe(e); });
   }
 })();
