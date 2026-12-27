@@ -2,12 +2,14 @@
    Le lien secret est après le # : il n'est jamais transmis au serveur dans l'adresse. */
 (function () {
   'use strict';
-  var app = document.getElementById('app'), etat = document.getElementById('etat');
-  var token = (location.hash.match(/[a-f0-9]{40}/) || [''])[0];
+  // Deux usages : suite du formulaire de /cadeau (integre), ou reprise par le lien reçu par email.
+  var app = document.getElementById('app'), etat = document.getElementById('etat'), integre = !!document.getElementById('form');
+  var token = integre ? '' : (location.hash.match(/[a-f0-9]{40}/) || [''])[0];
   var lit = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var ecrit = function (k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
-  if (!token) token = lit('cadeau-dossier') || '';
-  var API = '/api/dossier/' + token, ATTENTE = 'dossier-attente-' + token.slice(0, 12);
+  var API, ATTENTE;
+  function lien(t) { token = t; API = '/api/dossier/' + t; ATTENTE = 'dossier-attente-' + t.slice(0, 12); }
+  lien(token || lit('cadeau-dossier') || '');
   var D = null, vue = null, attente = {}, minuteur, enCours = false, essais = 0, file = [], envoiActif = false, numero = 0;
   var dernier = false; // réponse ou fichier ajouté pendant cette visite
 
@@ -174,10 +176,13 @@
   // ---- écrans ----
   function pose() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); }
   function va(id, sansHistorique) {
-    vue = id; if (!sansHistorique) history.pushState({ v: id }, '', '#' + token);
-    id ? ecranPartie(id) : accueil(); scrollTo(0, 0); var h = app.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    vue = id; if (!sansHistorique) history.pushState({ v: id }, '', integre ? undefined : '#' + token);
+    id ? ecranPartie(id) : integre ? fini() : accueil();
+    if (integre) app.parentNode.scrollIntoView({ block: 'start' }); else scrollTo(0, 0);
+    var h = app.querySelector('.titre'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   }
   addEventListener('popstate', function (e) {
+    if (integre) { if (!D || !e.state || !('v' in e.state) || D.envoye) return; sauve(); if (e.state.v) { window.Projet.coordonnees(false); va(e.state.v, true); } else window.Projet.coordonnees(true); return; }
     var t = (location.hash.match(/[a-f0-9]{40}/) || [''])[0]; if (t && t !== token) return location.reload();
     if (D && !D.espace) va(e.state && e.state.v || null, true);
   });
@@ -186,62 +191,109 @@
     var prets = D.parties.filter(function (p) { return bilan(p) === 'ok'; }).length, reste = D.parties.filter(function (p) { return bilan(p) !== 'ok'; }), tout = !reste.length, noms = reste.map(function (p) { return '« ' + p.titre + ' »'; }).join(', ');
     var ajouts = D.envoye && D.modifie && D.modifie > D.envoye;
     var premier = reste[0], bas;
-    if (D.envoye) bas = el('section', { 'class': 'boite jaune' }, el('h2', { texte: 'Ton dossier est arrivé.' }), el('p', { texte: 'On étudie tes réponses et tes fichiers. Ensuite, on ouvre ton espace client : tu y suis ton projet et tu échanges avec nous.' + (D.email ? ' On te prévient par email à ' + D.email + '.' : ' Garde le lien de cette page : il t’y conduira.') }),
+    if (D.envoye) bas = el('section', { 'class': 'boite jaune' }, el('h2', { texte: 'Ton projet est bien envoyé.' }), el('p', { texte: 'On étudie tes réponses et tes fichiers. Ensuite, on ouvre ton espace client : tu y suis ton projet et tu échanges avec nous.' + (D.email ? ' On te prévient par email à ' + D.email + '.' : ' Garde le lien de cette page : il t’y conduira.') }),
       ajouts || dernier ? el('button', { type: 'button', 'class': 'achat', texte: 'Envoyer mes ajouts', onclick: envoyer }) : el('p', { texte: tout ? 'Tu as oublié quelque chose ? Ouvre une partie et ajoute-le.' : 'Pour qu’on commence plus vite, complète encore : ' + noms + '.' }));
-    else bas = el('section', { 'class': 'boite' + (tout ? ' jaune' : '') }, el('h2', { texte: tout ? 'Tout est prêt.' : 'Envoie ton dossier' }),
-      el('p', { texte: tout ? 'Envoie-nous ton dossier. Tu pourras encore ajouter des choses après.' : (prets ? 'Il reste : ' + noms : 'Il y a ' + D.parties.length + ' parties courtes') + '. Tu peux aussi envoyer maintenant et compléter plus tard.' }),
+    else bas = el('section', { 'class': 'boite' + (tout ? ' jaune' : '') }, el('h2', { texte: tout ? 'Tout est prêt.' : 'Termine et envoie' }),
+      el('p', { texte: tout ? 'Envoie-nous ton projet. Tu pourras encore ajouter des choses après.' : (prets ? 'Il reste : ' + noms : 'Il y a ' + D.parties.length + ' parties courtes') + '. Tu peux aussi envoyer maintenant et compléter plus tard.' }),
       el('div', { 'class': 'actions' }, premier ? el('button', { type: 'button', 'class': 'achat', texte: prets ? 'Continuer' : 'Commencer', onclick: function () { va(premier.id); } }) : null,
-        el('button', { type: 'button', 'class': tout ? 'achat' : 'lien', texte: tout ? 'Envoyer mon dossier' : 'Envoyer comme ça', onclick: envoyer })));
-    var h = el('h1', { texte: 'Ton dossier de projet' });
-    pose(D.entreprise ? el('div', { 'class': 'eyebrow', texte: D.entreprise }) : null, h, el('p', { 'class': 'chapo', texte: (D.prenom ? D.prenom + ', d' : 'D') + 'onne-nous tout ce qu’il faut pour créer ton site et ton outil. Commence par la partie que tu veux. Tout s’enregistre, tu peux t’arrêter et revenir.' }),
+        el('button', { type: 'button', 'class': tout ? 'achat' : 'lien', texte: tout ? 'Envoyer mon projet' : 'Envoyer comme ça', onclick: envoyer })));
+    var h = el('h1', { 'class': 'titre', texte: 'Ton projet' });
+    pose(D.entreprise ? el('div', { 'class': 'eyebrow', texte: D.entreprise }) : null, h, el('p', { 'class': 'chapo', texte: (D.prenom ? D.prenom + ', d' : 'D') + 'onne-nous tout ce qu’il faut pour créer ton site et ton outil. Tes réponses sont gardées : continue avec la partie que tu veux.' }),
       el('div', { 'class': 'jauge' }, el('div', { 'class': 'barre', 'aria-hidden': 'true' }, el('i', { style: 'width:' + prets / D.parties.length * 100 + '%' })), el('b', { texte: prets + ' sur ' + D.parties.length })),
       alerte ? el('p', { 'class': 'alerte', role: 'alert', texte: alerte }) : null, D.envoye ? bas : null,
       (function () { var ul = el('ul', { 'class': 'parties' }); D.parties.forEach(function (p) { var b = bilan(p); ul.appendChild(el('li', {}, el('button', { type: 'button', 'class': 'partie', onclick: function () { va(p.id); } }, el('strong', { texte: p.titre }), el('span', { 'class': 'marque ' + b, texte: ETATS[b] }), el('small', { texte: p.intro })))); }); return ul; })(),
       D.envoye ? null : bas,
-      el('p', { 'class': 'micro' }, 'On utilise tes réponses et tes fichiers seulement pour ton projet. ', D.email ? 'Le lien de ce dossier est aussi dans tes emails.' : ''));
+      el('p', { 'class': 'micro' }, 'On utilise tes réponses et tes fichiers seulement pour ton projet. ', D.email ? 'Le lien de cette page est aussi dans tes emails.' : ''));
   }
 
+  var rang = function (id) { for (var i = 0; i < D.parties.length; i++) if (D.parties[i].id === id) return i; return 0; };
   function ecranPartie(id) {
-    var k = 0; D.parties.forEach(function (p, i) { if (p.id === id) k = i; });
-    var p = D.parties[k], n = D.parties[k + 1];
-    var carte = el('div', { 'class': 'carte light' }, el('p', { 'class': 'avance', texte: 'Partie ' + (k + 1) + ' sur ' + D.parties.length }), el('h1', { texte: p.titre }), el('p', { 'class': 'intro', texte: p.intro }));
+    var k = rang(id), p = D.parties[k], n = D.parties[k + 1], avant = D.parties[k - 1], total = D.parties.length + 1;
+    var suite = function () { sauve(); va(n ? n.id : null); };
+    var carte = el('div', { 'class': integre ? 'partie-integree' : 'carte light' }, el('p', { 'class': 'avance', texte: integre ? 'Étape ' + (k + 2) + ' sur ' + total : 'Partie ' + (k + 1) + ' sur ' + D.parties.length }),
+      integre ? el('div', { 'class': 'barre', 'aria-hidden': 'true' }, el('i', { style: 'width:' + (k + 2) / total * 100 + '%' })) : null,
+      el(integre ? 'h3' : 'h1', { 'class': 'titre', texte: p.titre }), el('p', { 'class': 'intro', texte: p.intro }));
     p.champs.forEach(function (c) { carte.appendChild(champ(c, p)); });
-    carte.appendChild(el('div', { 'class': 'actions' }, el('button', { type: 'button', 'class': 'retour', texte: 'Voir tout', onclick: function () { sauve(); va(null); } }), el('button', { type: 'button', 'class': 'achat', texte: n ? 'Continuer' : 'Terminer', onclick: function () { sauve(); va(n ? n.id : null); } })));
-    carte.appendChild(el('p', { 'class': 'petit', texte: 'Tu ne sais pas ? Laisse vide et continue. On verra ensemble.' }));
-    pose(el('p', {}, el('button', { type: 'button', 'class': 'lien', texte: '← Mon dossier', onclick: function () { sauve(); va(null); } })), carte);
+    var avis = el('p', { 'class': 'alerte', id: 'avis', role: 'alert', hidden: true }); carte.appendChild(avis);
+    carte.appendChild(integre
+      ? el('div', { 'class': 'actions' }, el('button', { type: 'button', 'class': 'retour', texte: 'Retour', onclick: function () { sauve(); if (avant) va(avant.id); else { history.pushState({ v: '' }, ''); window.Projet.coordonnees(true); } } }), el('button', { type: 'button', 'class': 'achat', id: 'suite-projet', texte: n ? 'Continuer' : 'Envoyer mon projet', onclick: n ? suite : envoyer }))
+      : el('div', { 'class': 'actions' }, el('button', { type: 'button', 'class': 'retour', texte: 'Voir tout', onclick: function () { sauve(); va(null); } }), el('button', { type: 'button', 'class': 'achat', texte: n ? 'Continuer' : 'Terminer', onclick: suite })));
+    carte.appendChild(el('p', { 'class': 'petit', texte: n || !integre ? 'Tu ne sais pas ? Laisse vide et continue. On verra ensemble.' : 'On utilise tes réponses et tes fichiers seulement pour ton projet.' }));
+    pose(integre ? null : el('p', {}, el('button', { type: 'button', 'class': 'lien', texte: '← Mon projet', onclick: function () { sauve(); va(null); } })), carte);
     D.files.concat(file).forEach(dessineFichier);
   }
 
+  // Formulaire de /cadeau : message final, dans la même carte
+  function fini() {
+    pose(el('div', { 'class': 'merci' }, el('h3', { 'class': 'titre', texte: 'C’est bien envoyé' + (D.prenom ? ', ' + D.prenom : '') + '.' }),
+      el('p', { texte: 'On a tes réponses' + (D.files.length ? ' et ' + (D.files.length > 1 ? 'tes ' + D.files.length + ' fichiers' : 'ton fichier') : '') + '. On étudie ton projet, puis on ouvre ton espace client : tu y suis tout et tu échanges avec nous.' }),
+      el('p', { texte: 'On te prévient par email à ' + D.email + '.' }),
+      el('p', {}, el('a', { href: '/cadeau/dossier/', texte: 'Ajouter ou corriger quelque chose' })),
+      el('p', {}, el('button', { type: 'button', 'class': 'lien', texte: 'Décrire un autre projet', onclick: function () { ecrit('cadeau-dossier', null); ecrit('cadeau-brouillon', null); location.reload(); } }))));
+  }
+  function alerteIntegree(texte, manque) {
+    var a = document.getElementById('avis'); a.textContent = texte;
+    (manque || []).forEach(function (p) { a.appendChild(el('button', { type: 'button', 'class': 'lien bloc', texte: p.titre, onclick: function () { sauve(); va(p.id); } })); });
+    a.hidden = false; a.scrollIntoView({ block: 'center' });
+  }
+  var prevenu = false;
+
   function envoyer(e) {
-    if (file.some(function (f) { return !f.erreur; })) return accueil('Des fichiers sont encore en cours d’envoi. Attends qu’ils soient passés.');
-    var b = e.currentTarget; b.disabled = true; b.textContent = 'Envoi…';
+    var b = e.currentTarget, nom = b.textContent, dire = integre ? alerteIntegree : accueil;
+    if (file.some(function (f) { return !f.erreur; })) return dire('Des fichiers sont encore en cours d’envoi. Attends qu’ils soient passés.');
+    var manque = D.parties.filter(function (p) { return bilan(p) !== 'ok'; });
+    if (integre && manque.length && !prevenu) { prevenu = true; b.textContent = 'Envoyer quand même'; return alerteIntegree('Il manque des réponses importantes. Tu peux les compléter ici :', manque); }
+    b.disabled = true; b.textContent = 'Envoi…';
     Promise.resolve(sauve()).then(function (ok) { if (ok === false) throw new Error(); return api('/submit', 'POST', {}); })
-      .then(function (d) { D.envoye = D.modifie = d.envoye; dernier = false; dit(''); va(null, true); }, function () { accueil('L’envoi n’est pas passé. Tes réponses sont gardées : vérifie ta connexion et réessaie.'); });
+      .then(function (d) { D.envoye = D.modifie = d.envoye; dernier = false; dit(''); if (integre) ecrit('cadeau-brouillon', null); va(null, true); }, function () {
+        b.disabled = false; b.textContent = nom; dire('L’envoi n’est pas passé. Tes réponses sont gardées : vérifie ta connexion et réessaie.');
+      });
   }
 
   function perdu(titre, texte) {
     var i = el('input', { id: 'mail', type: 'email', autocomplete: 'email', required: true }), m = el('p', { role: 'status' });
     var f = el('form', { onsubmit: function (e) {
       e.preventDefault(); if (!/^\S+@\S+\.\S{2,}$/.test(i.value.trim())) { m.textContent = 'Cette adresse email semble incomplète.'; i.focus(); return; }
-      m.textContent = 'Envoi…'; fetch('/api/dossier/lien', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: i.value.trim() }) }).then(function (r) { if (!r.ok) throw 0; m.textContent = 'Si un dossier existe avec cette adresse, son lien arrive dans ta boîte. Regarde aussi dans les spams.'; }).catch(function () { m.textContent = 'La demande n’est pas passée. Réessaie.'; });
+      m.textContent = 'Envoi…'; fetch('/api/dossier/lien', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: i.value.trim() }) }).then(function (r) { if (!r.ok) throw 0; m.textContent = 'Si un projet existe avec cette adresse, son lien arrive dans ta boîte. Regarde aussi dans les spams.'; }).catch(function () { m.textContent = 'La demande n’est pas passée. Réessaie.'; });
     }, novalidate: true }, el('div', { 'class': 'champ' }, el('label', { 'for': 'mail', texte: 'Ton email' }), i), el('button', { 'class': 'achat', texte: 'Recevoir mon lien' }), m);
-    pose(el('h1', { texte: titre }), el('p', { 'class': 'chapo', texte: texte }), el('div', { 'class': 'boite light' }, f), el('p', {}, el('a', { href: '/cadeau/#projet', texte: 'Je n’ai pas encore de dossier : décrire mon projet' })));
+    pose(el('h1', { texte: titre }), el('p', { 'class': 'chapo', texte: texte }), el('div', { 'class': 'boite light' }, f), el('p', {}, el('a', { href: '/cadeau/#projet', texte: 'Je n’ai pas encore commencé : décrire mon projet' })));
   }
 
   // ---- ouverture ----
   function ouvre() {
-    if (!token) return perdu('Retrouve ton dossier', 'Écris l’email que tu as donné : on t’envoie le lien.');
+    if (!token) return perdu('Retrouve ton projet', 'Écris l’email que tu as donné : on t’envoie le lien.');
     api('').then(function (d) {
       D = d; ecrit('cadeau-dossier', token);
       if (location.hash.indexOf(token) < 0) history.replaceState(null, '', '#' + token);
       if (d.espace) { ecrit(ATTENTE, null); return pose(el('h1', { texte: 'Ton espace client est ouvert' }), el('p', { 'class': 'chapo', texte: 'Tes réponses et tes fichiers y sont déjà. C’est là que tu suis ton projet, que tu envoies des fichiers et que tu nous écris.' }), el('a', { 'class': 'achat', href: d.espace, texte: 'Ouvrir mon espace' })); }
-      try { attente = JSON.parse(lit(ATTENTE) || '{}') || {}; } catch (e) { attente = {}; }
-      Object.keys(attente).forEach(function (k) { D.answers[k] = attente[k]; }); if (Object.keys(attente).length) sauve();
+      rattrape();
       history.replaceState({ v: null }, '', '#' + token); va(null, true);
     }, function (e) {
       if (e.code === 404) { if (lit('cadeau-dossier') === token) ecrit('cadeau-dossier', null); return perdu('Ce lien ne marche pas', 'Il est peut-être coupé. Écris l’email que tu as donné : on te renvoie le bon.'); }
-      pose(el('h1', { texte: 'Pas de connexion' }), el('p', { 'class': 'chapo', texte: 'Ton dossier n’a pas pu s’ouvrir. Tes réponses ne sont pas perdues.' }), el('button', { type: 'button', 'class': 'achat', texte: 'Réessayer', onclick: ouvre }));
+      pose(el('h1', { texte: 'Pas de connexion' }), el('p', { 'class': 'chapo', texte: 'Ton projet n’a pas pu s’ouvrir. Tes réponses ne sont pas perdues.' }), el('button', { type: 'button', 'class': 'achat', texte: 'Réessayer', onclick: ouvre }));
     });
   }
-  ouvre();
+
+  function rattrape() { // réponses restées sur le téléphone après une coupure
+    try { attente = JSON.parse(lit(ATTENTE) || '{}') || {}; } catch (e) { attente = {}; }
+    Object.keys(attente).forEach(function (k) { D.answers[k] = attente[k]; }); if (Object.keys(attente).length) sauve();
+  }
+
+  // ---- suite du formulaire de /cadeau ----
+  window.Projet = {
+    coordonnees: function () {}, // montre ou cache la première étape ; défini par page.js
+    actif: function () { return !!D; },
+    demarre: function (t) { lien(t); ecrit('cadeau-dossier', t); return api('').then(function (d) { D = d; rattrape(); history.replaceState({ v: '' }, ''); window.Projet.coordonnees(false); va(D.parties[0].id); }); },
+    corrige: function (qui) { return api('', 'PUT', { contact: qui }).then(function () { D.email = qui.email; D.prenom = qui.name.split(/\s+/)[0]; window.Projet.coordonnees(false); va(D.parties[0].id); }); },
+    reprend: function () { // retour sur la page : on reprend à la première partie incomplète, sans faire défiler
+      if (!token) return Promise.resolve(false);
+      return api('').then(function (d) {
+        if (d.espace) return false;
+        D = d; if (d.envoye) { fini(); return true; }
+        rattrape(); var p = D.parties.filter(function (x) { return bilan(x) !== 'ok'; })[0] || D.parties[D.parties.length - 1];
+        history.replaceState({ v: p.id }, ''); vue = p.id; ecranPartie(p.id); return true;
+      }, function (e) { if (e.code === 404) ecrit('cadeau-dossier', null); return false; });
+    }
+  };
+  if (!integre) ouvre();
 })();

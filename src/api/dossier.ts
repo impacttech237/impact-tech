@@ -88,7 +88,13 @@ app.get("/:token", avec(false, async (c, b) =>
 
 app.put("/:token", avec(true, async (c, b) => {
   const body = await c.req.json().catch(() => null);
-  const ch = nettoie(body?.changes);
+  const ch = nettoie(body?.changes), q = body?.contact;
+  // Retour à la première étape : la personne corrige ses coordonnées
+  if (q) {
+    const v = [clampText(q.name, 200), clampText(q.phone, 50), clampText(q.email, 200), clampText(q.company, 200), clampText(q.message, 5000)];
+    if (!v[0] || v[1].replace(/\D/g, "").length < 8 || !/^\S+@\S+\.\S{2,}$/.test(v[2])) return fail(c, "Coordonnées incomplètes.");
+    await c.env.DB.prepare("UPDATE contact_requests SET name = ?, phone = ?, email = ?, company = ?, message = COALESCE(NULLIF(?, ''), message) WHERE id = ?").bind(...v, b.request_id).run();
+  }
   // json_patch fusionne dans la base : deux appareils ne s'écrasent pas (null efface la réponse)
   if (Object.keys(ch).length) await c.env.DB.prepare("UPDATE project_briefs SET answers = json_patch(answers, ?), updated_at = ? WHERE id = ?").bind(JSON.stringify(ch), nowIso(), b.id).run();
   return c.json({ ok: true });
@@ -103,7 +109,7 @@ app.post("/:token/submit", avec(true, async (c, b) => {
     const reste = manques(answers, files);
     c.executionCtx.waitUntil(Promise.all([
       notifyAdmin({
-        subject: `📁 Dossier ${b.submitted_at ? "complété" : "reçu"} : ${b.company || b.name}`, title: b.submitted_at ? "Dossier complété" : "Nouveau dossier de projet",
+        subject: `📁 Projet ${b.submitted_at ? "complété" : "reçu"} : ${b.company || b.name}`, title: b.submitted_at ? "Projet complété" : "Nouveau projet reçu",
         lines: [`${b.name} (${b.company || "sans nom d’entreprise"})`, `${files.length} fichier(s) envoyé(s)`, reste.length ? `À compléter : ${reste.map((m) => m.titre).join(", ")}` : "Tout l’essentiel est rempli",
           ...(answers.question ? [`Sa question : ${texte(answers.question)}`] : [])],
         cta: "Voir le dossier", url: new URL("/admin/", dossierUrl("")).toString(),

@@ -327,9 +327,9 @@ app.post("/api/contact", async (c) => {
     }
     c.executionCtx.waitUntil(
       notifyAdmin({
-        subject: `🔔 Nouvelle demande : ${((body.company || "").trim() || name).slice(0, 80)}`,
-        title: "Nouvelle demande",
-        lines: [`${name.slice(0, 120)} · ${phone.slice(0, 40)}`, ...message.slice(0, 1500).split("\n").filter(Boolean)],
+        subject: `${dossier ? "✏️ Projet commencé" : "🔔 Nouvelle demande"} : ${((body.company || "").trim() || name).slice(0, 80)}`,
+        title: dossier ? "Quelqu'un remplit le formulaire" : "Nouvelle demande",
+        lines: [...(dossier ? ["Tu recevras un autre email quand tout sera envoyé."] : []), `${name.slice(0, 120)} · ${phone.slice(0, 40)}`, ...message.slice(0, 1500).split("\n").filter(Boolean)],
         cta: "Voir la demande",
       })
     );

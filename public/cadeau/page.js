@@ -1,4 +1,4 @@
-/* Page /cadeau : fin d'offre, formulaire en 2 étapes (envoi vers /api/contact) qui ouvre le dossier de projet, suivi Meta. */
+/* Page /cadeau : fin d'offre, première étape du formulaire (coordonnées) ; la suite est dans dossier/dossier.js, suivi Meta. */
 (function () {
   'use strict';
   var FIN = Date.parse('2027-01-15T23:59:59+01:00'); // minuit à Douala
@@ -16,7 +16,6 @@
     var j = Math.floor((FIN - Date.now()) / 864e5);
     $('reste').textContent = j > 1 ? ' · plus que ' + j + ' jours' : j === 1 ? ' · plus qu’un jour' : ' · dernier jour';
   } else document.title = 'Site web + outil de gestion | Impact Tech';
-  try { if (localStorage.getItem('cadeau-dossier')) $('reprendre').hidden = false; } catch (e) {}
 
   // ---- suivi Meta, seulement sur le vrai site ----
   if (/(^|\.)impacttech237\.com$/.test(location.hostname)) {
@@ -28,10 +27,9 @@
   var suivi = function (n) { if (window.fbq) window.fbq('track', n, { content_name: 'Offre site + outil' }); };
 
   // ---- formulaire ----
-  var form = $('form'), etapes = tous('[data-etape]'), n = 0, envoi = false;
-  var MSG = { nom: 'Écris ton nom.', tel: 'Écris un numéro de téléphone complet.', entreprise: 'Écris le nom de ton entreprise.', metier: 'Dis-nous ton métier.', ville: 'Écris ta ville et ton pays.', projet: 'Parle-nous un peu de ton activité.', email: 'Cette adresse email semble incomplète.' };
+  var form = $('form'), envoi = false;
+  var MSG = { nom: 'Écris ton nom.', tel: 'Écris un numéro de téléphone complet.', entreprise: 'Écris le nom de ton entreprise.', metier: 'Dis-nous ton métier.', ville: 'Écris ta ville et ton pays.', email: 'Cette adresse email semble incomplète.' };
   var val = function (k) { return (form.elements[k].value || '').trim(); };
-  var coches = function (k) { return tous('input[name="' + k + '"]:checked').map(function (i) { return i.value; }); };
 
   function bon(c) {
     var v = c.value.trim();
@@ -47,58 +45,49 @@
   }
   var champs = function (f) { return tous('input:not([type=checkbox]):not([type=radio]),textarea', f); };
 
-  function montre(k, focus) {
-    n = k; etapes.forEach(function (f, i) { f.hidden = i !== k; });
-    $('avance').textContent = 'Étape ' + (k + 1) + ' sur ' + etapes.length;
-    $('barre').style.width = (k + 1) / etapes.length * 100 + '%';
-    $('retour').hidden = k === 0; $('suite').textContent = k === etapes.length - 1 ? 'Envoyer mon projet' : 'Continuer'; $('alerte').hidden = true;
-    if (focus) { etapes[k].querySelector('legend').focus({ preventScroll: true }); form.parentNode.scrollIntoView({ block: 'start' }); }
-  }
+  window.Projet.coordonnees = function (oui) { form.hidden = !oui; $('app').hidden = oui; if (oui) { form.parentNode.scrollIntoView({ block: 'start' }); form.querySelector('legend').focus({ preventScroll: true }); } };
 
   // brouillon : rien n'est perdu si la page se recharge ou si le réseau coupe
-  function garde() { try { var o = {}; new FormData(form).forEach(function (v, k) { if (k !== 'piege') (o[k] = o[k] || []).push(v); }); sessionStorage.setItem(CLE, JSON.stringify(o)); } catch (e) {} }
+  function garde() { try { var o = {}; new FormData(form).forEach(function (v, k) { if (k !== 'piege') (o[k] = o[k] || []).push(v); }); localStorage.setItem(CLE, JSON.stringify(o)); } catch (e) {} }
   try {
-    var b = JSON.parse(sessionStorage.getItem(CLE) || 'null');
+    var b = JSON.parse(localStorage.getItem(CLE) || 'null');
     if (b) Object.keys(b).forEach(function (k) { tous('[name="' + k + '"]', form).forEach(function (i) { if (/checkbox|radio/.test(i.type)) i.checked = b[k].indexOf(i.value) >= 0; else i.value = b[k][0]; }); });
   } catch (e) {}
   form.addEventListener('input', function (e) { if (e.target.getAttribute('aria-invalid') === 'true') marque(e.target); garde(); });
   form.addEventListener('change', garde);
-  $('retour').addEventListener('click', function () { montre(n - 1, true); });
 
   function resume() {
     var u = new URLSearchParams(location.search), src = [u.get('utm_source'), u.get('utm_campaign')].filter(Boolean).join(' / ');
-    return [['Métier', val('metier')], ['Ville et pays', val('ville')], ['Activité', val('projet')],
-      ['SITE : les clients doivent pouvoir', coches('site').join(', ')], ['OUTIL : à suivre', coches('outil').join(', ')], ['Vient de', src.slice(0, 120)]]
+    return [['Métier', val('metier')], ['Ville et pays', val('ville')], ['Vient de', src.slice(0, 120)]]
       .filter(function (l) { return l[1]; }).map(function (l) { return l[0] + ' : ' + l[1]; }).join('\n');
   }
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (envoi) return;
-    var faux = champs(etapes[n]).filter(function (c) { return !marque(c); });
+    var faux = champs(form).filter(function (c) { return c.name !== 'piege' && !marque(c); });
     if (faux.length) { faux[0].focus(); return; }
-    if (n < etapes.length - 1) { montre(n + 1, true); return; }
     if (form.elements.piege.value) return;
-    envoi = true; var bt = $('suite'); bt.disabled = true; bt.textContent = 'Envoi…'; $('alerte').hidden = true;
-    var stop = window.AbortController ? new AbortController() : null, minuteur = stop && setTimeout(function () { stop.abort(); }, 25000);
-    fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: stop ? stop.signal : undefined,
-      body: JSON.stringify({ name: val('nom'), phone: val('tel'), email: val('email'), company: val('entreprise'), type: 'Site + outil de gestion', budget: ouverte ? 'Offre fin d’année : 150 000 FCFA (mise en ligne)' : 'Après l’offre : à chiffrer', message: resume(),
-        dossier: { presentation: val('projet'), site_actions: coches('site'), outil_suivi: coches('outil') } }) })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.ok) throw new Error('refus'); return d; }); })
-      .then(function (d) {
-        suivi('Lead'); try { sessionStorage.removeItem(CLE); } catch (x) {}
-        $('merci-nom').textContent = val('nom').split(/\s+/)[0]; $('merci-tel').textContent = val('tel'); $('merci-email').textContent = val('email');
-        tous('[data-suite]').forEach(function (e) { e.hidden = !d.dossier; }); tous('[data-sans]').forEach(function (e) { e.hidden = !!d.dossier; });
-        if (d.dossier) { $('ouvrir').href = '/cadeau/dossier/#' + d.dossier; try { localStorage.setItem('cadeau-dossier', d.dossier); } catch (x) {} }
-        form.hidden = true; $('merci').hidden = false; $('merci').focus({ preventScroll: true }); form.parentNode.scrollIntoView({ block: 'center' });
-      })
-      .catch(function () {
-        var a = $('alerte'); a.textContent = 'L’envoi n’est pas passé. Tes réponses sont gardées : réessaie, ou ';
-        var l = document.createElement('a'); l.href = WA + encodeURIComponent('Bonjour Impact Tech, je suis ' + val('nom') + ' (' + val('entreprise') + ').\n' + resume()); l.textContent = 'envoie-les sur WhatsApp'; a.appendChild(l); a.appendChild(document.createTextNode('.')); a.hidden = false;
-      })
-      .then(function () { clearTimeout(minuteur); envoi = false; bt.disabled = false; bt.textContent = 'Envoyer mon projet'; });
+    envoi = true; var bt = $('suite'); bt.disabled = true; bt.textContent = 'Un instant…'; $('alerte').hidden = true;
+    var qui = { name: val('nom'), phone: val('tel'), email: val('email'), company: val('entreprise'), message: resume() }, suite;
+    if (window.Projet.actif()) suite = window.Projet.corrige(qui);
+    else {
+      var stop = window.AbortController ? new AbortController() : null, minuteur = stop && setTimeout(function () { stop.abort(); }, 25000);
+      qui.type = 'Site + outil de gestion'; qui.budget = ouverte ? 'Offre fin d’année : 150 000 FCFA (mise en ligne)' : 'Après l’offre : à chiffrer'; qui.dossier = {};
+      // un second essai après une coupure reprend le projet déjà créé
+      suite = (cree ? Promise.resolve(cree) : fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: stop ? stop.signal : undefined, body: JSON.stringify(qui) })
+        .then(function (r) { return r.json().then(function (d) { clearTimeout(minuteur); if (!r.ok || !d.ok) throw new Error('refus'); suivi('Lead'); return cree = d.dossier || 'sans'; }); }))
+        .then(function (t) {
+          if (t === 'sans') { form.hidden = true; $('merci').hidden = false; $('merci').focus({ preventScroll: true }); return; }
+          return window.Projet.demarre(t);
+        });
+    }
+    suite.catch(function () {
+      var a = $('alerte'); a.textContent = 'La connexion a coupé. Tes réponses sont gardées : réessaie.'; a.hidden = false;
+    }).then(function () { envoi = false; bt.disabled = false; bt.textContent = 'Continuer'; });
   });
-  montre(0);
+  var cree = null;
+  window.Projet.reprend().then(function (oui) { if (oui) { form.hidden = true; $('app').hidden = false; } });
 
   // ---- comparaisons avant / après (même principe que /livre) ----
   var CAPS = { site: 'Avant : on cherche ton nom, rien ne sort. Après : tes clients te trouvent et t’écrivent, même la nuit.', gestion: 'Avant : une vente oubliée dans le cahier. Après : chaque vente est notée et le stock se met à jour, même hors connexion.' };

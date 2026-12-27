@@ -113,9 +113,9 @@ export const dossierUrl = (token: string) => `${SITE_URL}/cadeau/dossier/#${toke
 export function sendDossierEmail(b: { name: string; email?: string | null; token: string }, kind: "nouveau" | "lien" | "recu") {
   if (!b.email) return Promise.resolve({ ok: false, error: "Pas d'email" });
   const m = {
-    nouveau: { s: "Ton dossier de projet : envoie ton logo et tes photos", t: "Ta demande est bien reçue", p: "Il nous reste à connaître ton entreprise. Ouvre ton dossier pour envoyer ton logo, tes photos, tes documents et répondre à quelques questions. Tu peux t'arrêter et reprendre quand tu veux." },
-    lien: { s: "Le lien de ton dossier de projet", t: "Voici ton dossier", p: "Tes réponses et tes fichiers sont gardés. Reprends où tu en étais." },
-    recu: { s: "Ton dossier est bien arrivé", t: "Ton dossier est bien arrivé", p: "On étudie tes réponses et tes fichiers. Ensuite, on ouvre ton espace client, où tu suis ton projet et tu échanges avec nous. Tu peux encore ajouter des fichiers." },
+    nouveau: { s: "Ton lien pour reprendre ton projet", t: "Garde ce lien", p: "Tu as commencé à décrire ton projet. Tes réponses et tes fichiers sont gardés. Si tu t'arrêtes, ce lien te ramène où tu en étais." },
+    lien: { s: "Le lien de ton projet", t: "Voici ton projet", p: "Tes réponses et tes fichiers sont gardés. Reprends où tu en étais." },
+    recu: { s: "Ton projet est bien arrivé", t: "Ton projet est bien arrivé", p: "On étudie tes réponses et tes fichiers. Ensuite, on ouvre ton espace client, où tu suis ton projet et tu échanges avec nous. Tu peux encore ajouter des fichiers." },
   }[kind];
   return sendEmailDetailed({
     to: b.email, toName: b.name, subject: m.s,
@@ -123,7 +123,7 @@ export function sendDossierEmail(b: { name: string; email?: string | null; token
       <h2 style="margin:0 0 16px;color:#f7efd9;font-size:20px">${m.t}</h2>
       <p>Bonjour <strong>${escapeHtml(String(b.name).split(" ")[0].slice(0, 40))}</strong>,</p>
       <p>${m.p}</p>
-      ${button("Ouvrir mon dossier", dossierUrl(b.token))}
+      ${button("Ouvrir mon projet", dossierUrl(b.token))}
       <p style="font-size:13px">Ce lien est personnel : ne le partage qu'avec les personnes qui travaillent sur ton projet.</p>`),
   });
 }
