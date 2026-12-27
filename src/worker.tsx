@@ -16,6 +16,8 @@ import portalApi from "./api/portal";
 import feedbackApi from "./api/feedback";
 import { collectApi } from "./api/analytics";
 import questionnairesApi from "./api/questionnaires";
+import dossierApi, { creeDossier } from "./api/dossier";
+import { notifyAdmin, sendDossierEmail } from "./lib/portal/mail";
 import QuestionnairePage from "./pages/questionnaire";
 import { setEmailEnv } from "./lib/email";
 import { findClientByKey } from "./lib/portal-auth";
@@ -289,7 +291,7 @@ app.post("/api/contact", async (c) => {
   if (!c.env.DB) return c.json({ ok: true, simulated: true });
 
   try {
-    await c.env.DB.prepare(
+    const ins = await c.env.DB.prepare(
       "INSERT INTO contact_requests (name, phone, email, company, project_type, budget, message, referral_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
     )
       .bind(
@@ -316,7 +318,23 @@ app.post("/api/contact", async (c) => {
       })
     );
 
-    return c.json({ ok: true });
+    // Page /cadeau : la demande ouvre un dossier à compléter (réponses, fichiers).
+    // Un échec ici ne doit jamais faire perdre la demande, déjà enregistrée.
+    let dossier = null;
+    if (body.dossier) {
+      dossier = await creeDossier(c, ins.meta.last_row_id, body.dossier).catch((e) => (console.error("creeDossier:", e?.message), null));
+      if (dossier) c.executionCtx.waitUntil(sendDossierEmail({ name, email: (body.email || "").trim(), token: dossier }, "nouveau"));
+    }
+    c.executionCtx.waitUntil(
+      notifyAdmin({
+        subject: `🔔 Nouvelle demande : ${((body.company || "").trim() || name).slice(0, 80)}`,
+        title: "Nouvelle demande",
+        lines: [`${name.slice(0, 120)} · ${phone.slice(0, 40)}`, ...message.slice(0, 1500).split("\n").filter(Boolean)],
+        cta: "Voir la demande",
+      })
+    );
+
+    return c.json({ ok: true, dossier });
   } catch (e) {
     console.error("POST /api/contact:", e?.message);
     return c.json({ ok: false, error: "Erreur serveur, réessayez." }, 500);
@@ -498,9 +516,11 @@ app.post("/api/payments/webhook", async (c) => {
 });
 
 /* ---------- Médias uploadés (R2, public en lecture) ---------- */
+// Fichiers des clients et prospects : jamais publics (servis par leurs API, avec contrôle d'accès).
+const PRIVE = /^\/*(dossiers|client-files|documents|contracts|signatures|contract-templates|feedback)\//;
 app.get("/media/*", async (c) => {
   const key = decodeURIComponent(c.req.path.replace(/^\/media\//, ""));
-  if (!key || !c.env.MEDIA) return c.notFound();
+  if (!key || !c.env.MEDIA || PRIVE.test(key)) return c.notFound();
   const obj = await c.env.MEDIA.get(key);
   if (!obj) return c.notFound();
   const headers = new Headers();
@@ -524,6 +544,9 @@ app.route("/api/q", questionnairesApi);
 app.get("/q/:token", (c) =>
   c.html(`<!doctype html>${<QuestionnairePage token={c.req.param("token")} />}`, 200, { "cache-control": "no-store", "x-frame-options": "DENY" })
 );
+
+/* ---------- Dossiers de projet (/cadeau/dossier) ---------- */
+app.route("/api/dossier", dossierApi);
 
 /* ---------- Widget de retours (sites en développement) ---------- */
 app.route("/api/feedback", feedbackApi);

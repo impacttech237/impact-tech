@@ -9,6 +9,7 @@ import documents from "./documents";
 import comms from "./comms";
 import billing from "./billing";
 import questionnaires from "./questionnaires";
+import dossiers from "./dossiers";
 
 const app = new Hono();
 
@@ -26,5 +27,6 @@ app.route("/", documents);
 app.route("/", comms);
 app.route("/", billing);
 app.route("/", questionnaires);
+app.route("/", dossiers);
 
 export default app;

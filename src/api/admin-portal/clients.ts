@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { emailConfigured } from "../../lib/email";
 import { generateAccessToken, samePhone, storeAuthCode, storeMemberCode, MANUAL_CODE_VALIDITY } from "../../lib/portal-auth";
 import { portalUrl, sendPortalLinkEmail } from "../../lib/portal/mail";
+import { chargeDossier, checklistDossier, verseDossier } from "./dossiers";
 import { createProjectFromTemplate } from "../../lib/portal/projects";
 import { deleteProjectObjects } from "../../lib/portal/files";
 import { clampText, logActivity, nowIso, portalSettings, referralCode, uniqueClientSlug, waLink } from "../../lib/portal/util";
@@ -176,6 +177,7 @@ app.post("/from-request/:requestId", async (c) => {
       locale: body?.locale,
       source_request_id: req.id,
     });
+    const dossier = await chargeDossier(c.env.DB, req.id);
     const pack = clampText(body?.pack || req.project_type, 100) || "Impact Essentiel";
     const amount = body?.amount ? Math.round(Number(body.amount)) : null;
     const { projectId } = await createProjectFromTemplate(c.env.DB, {
@@ -184,7 +186,9 @@ app.post("/from-request/:requestId", async (c) => {
       pack,
       amount,
       description: req.message || "",
+      checklist: dossier ? checklistDossier(dossier) : undefined,
     });
+    if (dossier) await verseDossier(c.env.DB, dossier, projectId);
     await c.env.DB.prepare("UPDATE contact_requests SET converted_client_id = ?, status = 'done' WHERE id = ?").bind(client.id, req.id).run();
     await logActivity(c.env.DB, { projectId, clientId: client.id, actor: "admin", action: "project_created", detail: pack });
     return c.json({ ok: true, client: { ...client, portal_url: portalUrl(client) }, projectId, share: shareInfo(client, await portalSettings(c.env.DB)) });

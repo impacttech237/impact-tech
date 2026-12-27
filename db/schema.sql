@@ -669,3 +669,27 @@ CREATE TABLE IF NOT EXISTS page_events (
 );
 CREATE INDEX IF NOT EXISTS idx_pe_page_day ON page_events (page, day, event);
 CREATE INDEX IF NOT EXISTS idx_pe_sid ON page_events (sid);
+
+-- ─── Dossiers de projet (db/migrate-dossiers.sql) ───
+CREATE TABLE IF NOT EXISTS project_briefs (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  request_id   INTEGER UNIQUE NOT NULL,     -- contact_requests.id
+  token        TEXT UNIQUE NOT NULL,        -- lien secret du prospect
+  answers      TEXT NOT NULL DEFAULT '{}',  -- JSON { idDuChamp: texte | [choix] }
+  created_at   TEXT NOT NULL,
+  updated_at   TEXT,
+  submitted_at TEXT,
+  link_sent_at TEXT,
+  ip           TEXT
+);
+CREATE TABLE IF NOT EXISTS brief_files (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  brief_id   INTEGER NOT NULL REFERENCES project_briefs(id) ON DELETE CASCADE,
+  slot       TEXT NOT NULL,                 -- champ « fichiers » du dossier
+  name       TEXT NOT NULL,
+  r2_key     TEXT NOT NULL,
+  size       INTEGER DEFAULT 0,
+  mime_type  TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_brief_files_brief ON brief_files(brief_id);

@@ -14,6 +14,7 @@ import { RESOURCES } from "../lib/admin-resources";
 import adminSurveysApi from "./admin-surveys";
 import adminAppointmentsApi from "./admin-appointments";
 import adminPortalApi from "./admin-portal";
+import { supprimeDossier } from "./admin-portal/dossiers";
 import { adminAnalyticsApi } from "./analytics";
 
 const app = new Hono();
@@ -139,7 +140,7 @@ app.get("/dashboard", async (c) => {
 
     const [requests, newRequests, payments, completedPayments, clients, contracts, appointments] = await Promise.all([
       safe("SELECT COUNT(*) as c FROM contact_requests"),
-      safe("SELECT COUNT(*) as c FROM contact_requests WHERE status = 'new'"),
+      safe("SELECT COUNT(*) as c FROM contact_requests WHERE COALESCE(status, '') NOT IN ('in_progress', 'done')"),
       safe("SELECT COUNT(*) as c FROM payments"),
       safe("SELECT COALESCE(SUM(amount),0) as total FROM payments WHERE status = 'COMPLETED'"),
       safe("SELECT COUNT(*) as c FROM clients"),
@@ -248,6 +249,7 @@ app.delete("/:resource/:id", async (c) => {
   if (!res || !Number.isFinite(id)) return c.json({ ok: false, error: "Ressource inconnue." }, 404);
   if (!c.env.DB) return c.json({ ok: false, error: "Base de données indisponible." }, 503);
 
+  if (res.table === "contact_requests") await supprimeDossier(c.env, id);
   await c.env.DB.prepare(`DELETE FROM ${res.table} WHERE id = ?`).bind(id).run();
   return c.json({ ok: true });
 });

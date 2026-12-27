@@ -15,8 +15,8 @@
 <link rel="icon" type="image/png" href="/cadeau/img/impact-tech-icon.png">
 <link rel="preload" href="/cadeau/barlow-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/cadeau/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/cadeau/style.css?v=2">
-<script src="/cadeau/page.js?v=2" defer></script>
+<link rel="stylesheet" href="/cadeau/style.css?v=3">
+<script src="/cadeau/page.js?v=3" defer></script>
 </head>
 <body>
 <header class="topbar"><div class="wrap nav"><a href="#haut" aria-label="Impact Tech, haut de page"><img class="brand-logo" src="/cadeau/img/impact-tech-logo-light.png" alt="Impact Tech"></a><nav class="nav-right" aria-label="Navigation principale"><a href="#avant-apres">Avant / après</a><a href="#prix" data-offre>Le prix</a><a class="achat achat-nav" href="#projet">Décrire mon projet</a></nav></div></header>
@@ -43,28 +43,30 @@
 <p class="ba-cap" id="ba-cap" aria-live="polite">Avant : on cherche ton nom, rien ne sort. Après : tes clients te trouvent et t’écrivent, même la nuit.</p>
 <div class="center-cta"><a class="achat" href="#projet">Décrire mon projet</a></div></div></section>
 
-<section class="section"><div class="wrap"><div class="section-head"><div class="section-kicker">Comment ça se passe</div><h2>Tu expliques. On crée. Tu valides.</h2><p>Tu n’as rien à savoir en informatique. Écris comme tu parles, on s’occupe du reste.</p></div><div class="steps"><div class="step"><div class="step-num">ÉTAPE 1</div><h3>Tu décris ton projet</h3><p>Tu remplis le formulaire plus bas. On t’écrit sur WhatsApp pour préciser tes besoins.</p><span class="output">Sans engagement</span></div><div class="step"><div class="step-num">ÉTAPE 2</div><h3>On crée, tu regardes</h3><p>Tu vois ton site et ton outil avant la mise en ligne, et tu demandes tes changements.</p><span class="output" data-offre>Développement : 0 F</span></div><div class="step"><div class="step-num">ÉTAPE 3</div><h3>On met tout en ligne</h3><p>Ton site a son adresse, ton outil est prêt. On te montre comment t’en servir.</p><span class="output">Ouvert à tes clients</span></div></div></div></section>
+<section class="section"><div class="wrap"><div class="section-head"><div class="section-kicker">Comment ça se passe</div><h2>Tu expliques. On crée. Tu valides.</h2><p>Tu n’as rien à savoir en informatique. Écris comme tu parles, on s’occupe du reste.</p></div><div class="steps"><div class="step"><div class="step-num">ÉTAPE 1</div><h3>Tu décris ton projet</h3><p>Tu remplis le formulaire, puis tu envoies ton logo, tes photos et tes documents dans ton dossier en ligne.</p><span class="output">Sans engagement</span></div><div class="step"><div class="step-num">ÉTAPE 2</div><h3>On crée, tu regardes</h3><p>Tu suis tout dans ton espace client : tu vois ton site et ton outil avant la mise en ligne, et tu demandes tes changements.</p><span class="output" data-offre>Développement : 0 F</span></div><div class="step"><div class="step-num">ÉTAPE 3</div><h3>On met tout en ligne</h3><p>Ton site a son adresse, ton outil est prêt. On te montre comment t’en servir.</p><span class="output">Ouvert à tes clients</span></div></div></div></section>
 
 <section class="section prix" id="prix" data-offre><div class="wrap book-grid"><div class="cadre-prix"><span class="barre-prix">500 000 F</span><b>0 F</b><span class="mono">de frais de développement</span></div><div class="problem-copy"><div class="section-kicker">Ce que tu paies, exactement</div><h2>On t’offre le travail. Tu paies la mise en ligne.</h2><table class="compare"><thead><tr><th>Ce que tu reçois</th><th>Prix</th></tr></thead><tbody><tr><td>Création de ton site web</td><td>Offert</td></tr><tr><td>Création de ton outil de gestion</td><td>Offert</td></tr><tr><td>Mise en ligne : nom de domaine, hébergement, installation</td><td>150 000 F</td></tr><tr class="total"><td>Total</td><td>150 000 F</td></tr></tbody></table><p class="note">Le nom de domaine et l’hébergement se renouvellent chaque année. On te donne le montant avant que tu dises oui.</p><a class="achat" href="#projet">Décrire mon projet</a></div></div></section>
 
-<section class="section light" id="projet"><div class="wrap sample"><div class="projet-intro"><div class="section-kicker">Ton projet</div><h2>Dis-nous ce que tu veux.</h2><p>3 petites étapes : toi, ton site, ton outil. Tes réponses restent gardées si la connexion coupe.</p><div class="reality" data-offre><b>L’offre s’arrête le 15 janvier</b><p>Après cette date, les frais de développement reviennent.</p></div></div>
+<section class="section light" id="projet"><div class="wrap sample"><div class="projet-intro"><div class="section-kicker">Ton projet</div><h2>Dis-nous ce que tu veux.</h2><p>2 petites étapes ici. Ensuite, ton dossier s’ouvre : tu y envoies ton logo, tes photos et tes documents, et tu reviens quand tu veux.</p><p id="reprendre" hidden><a href="/cadeau/dossier/"><b>Tu as déjà un dossier : reprends-le ici</b></a></p><div class="reality" data-offre><b>L’offre s’arrête le 15 janvier</b><p>Après cette date, les frais de développement reviennent.</p></div></div>
 <div class="carte">
 <form id="form" novalidate>
-        <p class="avance" id="avance" aria-live="polite">Étape 1 sur 3</p>
+        <p class="avance" id="avance" aria-live="polite">Étape 1 sur 2</p>
         <div class="barre" aria-hidden="true"><i id="barre"></i></div>
 
         <fieldset data-etape>
           <legend tabindex="-1">Toi et ton entreprise</legend>
           <div class="champ"><label for="nom">Ton nom</label><input id="nom" name="nom" autocomplete="name" required maxlength="120"><p class="erreur" id="e-nom"></p></div>
-          <div class="champ"><label for="tel">Ton numéro WhatsApp</label><input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" placeholder="+237 6…" aria-describedby="e-tel"><p class="erreur" id="e-tel"></p></div>
+          <div class="champ"><label for="tel">Ton numéro de téléphone</label><input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" placeholder="+237 6…" aria-describedby="e-tel"><p class="erreur" id="e-tel"></p></div>
+          <div class="champ"><label for="email">Ton email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="160" aria-describedby="a-email e-email"><p class="petit" id="a-email">Pour recevoir le lien de ton dossier.</p><p class="erreur" id="e-email"></p></div>
           <div class="champ"><label for="entreprise">Nom de ton entreprise</label><input id="entreprise" name="entreprise" autocomplete="organization" required maxlength="160"><p class="erreur" id="e-entreprise"></p></div>
           <div class="champ"><label for="metier">Ton métier</label><input id="metier" name="metier" required maxlength="120" placeholder="Restaurant, salon, boutique, garage…"><p class="erreur" id="e-metier"></p></div>
           <div class="champ"><label for="ville">Ta ville et ton pays</label><input id="ville" name="ville" required maxlength="120"><p class="erreur" id="e-ville"></p></div>
         </fieldset>
 
         <fieldset data-etape hidden>
-          <legend tabindex="-1">Ton site web</legend>
-          <div class="champ" role="group" aria-labelledby="l-site"><p class="label" id="l-site">Tes clients doivent pouvoir…</p>
+          <legend tabindex="-1">Ton projet</legend>
+          <div class="champ"><label for="projet-texte">Que fait ton entreprise ?</label><textarea id="projet-texte" name="projet" rows="5" required maxlength="2000" placeholder="Ce que tu vends, à qui, et depuis quand…"></textarea><p class="erreur" id="e-projet"></p></div>
+          <div class="champ" role="group" aria-labelledby="l-site"><p class="label" id="l-site">Sur ton site, tes clients doivent pouvoir…</p>
             <div class="choix">
               <label><input type="checkbox" name="site" value="Voir mes produits ou services"><span>Voir mes produits ou services</span></label>
               <label><input type="checkbox" name="site" value="Voir mes prix"><span>Voir mes prix</span></label>
@@ -72,15 +74,7 @@
               <label><input type="checkbox" name="site" value="Prendre rendez-vous"><span>Prendre rendez-vous</span></label>
               <label><input type="checkbox" name="site" value="M’écrire sur WhatsApp"><span>M’écrire sur WhatsApp</span></label>
             </div></div>
-          <div class="champ"><label for="style">Comment veux-tu que ton site soit ?</label><textarea id="style" name="style" rows="4" required maxlength="1500" placeholder="Les couleurs, l’ambiance, ce qu’on doit voir en premier…"></textarea><p class="erreur" id="e-style"></p></div>
-          <div class="champ"><label for="modele">Un site que tu aimes <em>facultatif</em></label><input id="modele" name="modele" maxlength="300" placeholder="Son nom ou son adresse"></div>
-          <div class="champ" role="group" aria-labelledby="l-logo"><p class="label" id="l-logo">Tu as déjà un logo ?</p>
-            <div class="choix"><label><input type="radio" name="logo" value="Oui"><span>Oui</span></label><label><input type="radio" name="logo" value="Non"><span>Non</span></label></div></div>
-        </fieldset>
-
-        <fieldset data-etape hidden>
-          <legend tabindex="-1">Ton outil de gestion</legend>
-          <div class="champ" role="group" aria-labelledby="l-outil"><p class="label" id="l-outil">Tu veux suivre…</p>
+          <div class="champ" role="group" aria-labelledby="l-outil"><p class="label" id="l-outil">Avec ton outil, tu veux suivre…</p>
             <div class="choix">
               <label><input type="checkbox" name="outil" value="Mes ventes"><span>Mes ventes</span></label>
               <label><input type="checkbox" name="outil" value="Mon stock"><span>Mon stock</span></label>
@@ -89,10 +83,6 @@
               <label><input type="checkbox" name="outil" value="Mes rendez-vous"><span>Mes rendez-vous</span></label>
               <label><input type="checkbox" name="outil" value="Mes employés"><span>Mes employés</span></label>
             </div></div>
-          <div class="champ" role="group" aria-labelledby="l-pers"><p class="label" id="l-pers">Qui va l’utiliser ?</p>
-            <div class="choix"><label><input type="radio" name="personnes" value="Moi seulement"><span>Moi seulement</span></label><label><input type="radio" name="personnes" value="2 à 5 personnes"><span>2 à 5 personnes</span></label><label><input type="radio" name="personnes" value="Plus de 5 personnes"><span>Plus de 5</span></label></div></div>
-          <div class="champ"><label for="projet-texte">Parle-nous de ton activité</label><textarea id="projet-texte" name="projet" rows="5" required maxlength="2000" placeholder="Ce que tu vends, comment tu gères aujourd’hui, ce qui te fait perdre du temps ou de l’argent…"></textarea><p class="erreur" id="e-projet"></p></div>
-          <div class="champ"><label for="email">Ton email <em>facultatif</em></label><input id="email" name="email" type="email" autocomplete="email" maxlength="160"><p class="erreur" id="e-email"></p></div>
         </fieldset>
 
         <div class="piege" aria-hidden="true"><label>Ne pas remplir<input name="piege" tabindex="-1" autocomplete="off"></label></div>
@@ -105,9 +95,10 @@
       </form>
       <div class="merci" id="merci" hidden tabindex="-1">
         <h3>C’est bien reçu, <span id="merci-nom"></span>.</h3>
-        <p>On te contacte sur WhatsApp au <b id="merci-tel"></b> pour parler de ton projet.</p>
-        <p>Tu veux aller plus vite ? Écris-nous maintenant.</p>
-        <a class="btn wa-btn" data-wa-merci href="https://wa.me/237653395694">Continuer sur WhatsApp</a>
+        <p data-suite>Ton dossier est ouvert. Il reste à nous envoyer <b>ton logo, tes photos et tes prix</b>, et à répondre à quelques questions.</p>
+        <a class="achat" id="ouvrir" data-suite href="/cadeau/dossier/">Ouvrir mon dossier</a>
+        <p class="petit" data-suite style="margin-top:18px">Pas le temps maintenant ? Le lien est aussi envoyé à <b id="merci-email"></b>.</p>
+        <p data-sans hidden>On revient vers toi au <b id="merci-tel"></b>.</p>
       </div>
       <noscript><p>Le formulaire a besoin de JavaScript. Écris-nous directement sur <a href="https://wa.me/237653395694">WhatsApp au +237 6 53 39 56 94</a>.</p></noscript>
 </div></div></section>
@@ -120,11 +111,12 @@
 <details data-offre><summary>Pourquoi le développement est offert ?</summary><p>On veut que plus d’entreprises connaissent Impact Tech. On préfère te montrer notre travail plutôt que de te faire de grandes promesses. L’offre s’arrête le 15 janvier 2027.</p></details>
 <details><summary>C’est pour quel métier ?</summary><p>Tous ceux qui vendent ou rendent un service : restaurant, salon, boutique, garage, école, cabinet, atelier… L’outil est adapté à ta façon de travailler.</p></details>
 <details><summary>Comment ça marche sans connexion ?</summary><p>Tu continues à noter tes ventes sur ton téléphone. Elles sont gardées dessus, puis envoyées dès que le réseau revient.</p></details>
-<details><summary>Je n’ai ni logo ni photos. C’est un problème ?</summary><p>Non. Dis-le dans le formulaire, et on voit ensemble quoi utiliser.</p></details>
-<details><summary>Quand est-ce que je paie ?</summary><p>Pas maintenant. Envoyer ta demande ne t’engage à rien. On se met d’accord avec toi avant tout paiement.</p></details>
+<details><summary>Je n’ai ni logo ni photos. C’est un problème ?</summary><p>Non. Dis-le dans ton dossier, et on voit ensemble quoi utiliser.</p></details>
+<details><summary>Comment j’envoie mon logo et mes photos ?</summary><p>Après le formulaire, ton dossier en ligne s’ouvre. Tu y déposes tes fichiers depuis ton téléphone ou ton ordinateur. Tu peux t’arrêter et reprendre plus tard avec ton lien.</p></details>
+<details><summary>Quand est-ce que je paie ?</summary><p>Pas maintenant. Envoyer ta demande ne t’engage à rien. On se met d’accord avec toi avant tout paiement.</p></details>
 </div></div></section>
 
-<section class="wa-extract"><div class="wrap wa-inner"><div><div class="section-kicker">Pas encore décidé ?</div><h2>Pose ta question sur WhatsApp.</h2><p>Tu préfères parler avant de remplir le formulaire ? Écris-nous, on te répond du lundi au samedi, de 8 h à 18 h.</p></div><a class="btn wa-btn" data-wa href="https://wa.me/237653395694" target="_blank" rel="noopener">Écrire sur WhatsApp</a></div></section>
+<section class="wa-extract"><div class="wrap wa-inner"><div><div class="section-kicker">Déjà commencé ?</div><h2>Reprends ton dossier.</h2><p>Tes réponses et tes fichiers sont gardés. Ouvre ton dossier et continue où tu en étais.</p></div><a class="btn" style="background:var(--white);color:var(--ink)" href="/cadeau/dossier/">Ouvrir mon dossier</a></div></section>
 <section class="final-cta"><div class="wrap final-inner"><div><h2>Commence 2027 avec ton site et ton outil.</h2><p data-offre>0 F de développement jusqu’au 15 janvier. Mise en ligne : 150 000 F.</p></div><a class="achat" href="#projet">Décrire mon projet</a></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><img class="brand-logo" src="/cadeau/img/impact-tech-logo-light.png" alt="Impact Tech"><span>Douala, Cameroun. Les écrans montrés sont des exemples.</span><div class="footer-links"><a href="/mentions-legales">Mentions légales</a><a href="#haut">Retour en haut ↑</a></div></div></footer>

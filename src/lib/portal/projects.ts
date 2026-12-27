@@ -108,6 +108,15 @@ export const DEFAULT_TEMPLATES = [
       DOMAINE,
     ],
   },
+  {
+    pack: "Site + outil de gestion",
+    title: "Site web et outil de gestion",
+    delay_days: null,
+    revision_rounds: null,
+    support_days: null,
+    steps: STEPS(20),
+    checklist: [LOGO, PHOTOS, PRESENTATION, COORDONNEES, DOMAINE],
+  },
 ];
 
 export async function getTemplates(db: any) {
@@ -155,7 +164,7 @@ export function fillVariables(content: string, vars: Record<string, string>) {
 /* Crée un projet complet à partir du modèle de son pack. */
 export async function createProjectFromTemplate(
   db: any,
-  input: { clientId: number; title: string; pack: string; templateId?: number | null; amount?: number | null; currency?: string; startDate?: string; description?: string }
+  input: { clientId: number; title: string; pack: string; templateId?: number | null; amount?: number | null; currency?: string; startDate?: string; description?: string; checklist?: TemplateChecklistItem[] }
 ) {
   const tpl = await getTemplateForPack(db, input.pack, input.templateId);
   const start = input.startDate || todayIso();
@@ -195,7 +204,7 @@ export async function createProjectFromTemplate(
         .bind(projectId, s.title, s.description || "", i === 0 ? "in_progress" : "todo", s.needs_validation ? 1 : 0, cursor, i === 0 ? nowIso() : null, i)
     );
   });
-  (tpl?.checklist || []).forEach((it: TemplateChecklistItem, i: number) => {
+  (input.checklist || tpl?.checklist || []).forEach((it: TemplateChecklistItem, i: number) => {
     stmts.push(
       db
         .prepare("INSERT INTO checklist_items (project_id, label, help, kind, category, config, status, due_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, 'todo', ?, ?)")

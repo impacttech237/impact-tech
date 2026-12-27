@@ -1,4 +1,4 @@
-/* Page /cadeau : fin d'offre, formulaire en 3 étapes (envoi vers /api/contact), WhatsApp, suivi Meta. */
+/* Page /cadeau : fin d'offre, formulaire en 2 étapes (envoi vers /api/contact) qui ouvre le dossier de projet, suivi Meta. */
 (function () {
   'use strict';
   var FIN = Date.parse('2027-01-15T23:59:59+01:00'); // minuit à Douala
@@ -16,7 +16,7 @@
     var j = Math.floor((FIN - Date.now()) / 864e5);
     $('reste').textContent = j > 1 ? ' · plus que ' + j + ' jours' : j === 1 ? ' · plus qu’un jour' : ' · dernier jour';
   } else document.title = 'Site web + outil de gestion | Impact Tech';
-  tous('[data-wa]').forEach(function (a) { a.href = WA + encodeURIComponent('Bonjour Impact Tech, je viens de la page cadeau. Je veux un site web et un outil de gestion.'); });
+  try { if (localStorage.getItem('cadeau-dossier')) $('reprendre').hidden = false; } catch (e) {}
 
   // ---- suivi Meta, seulement sur le vrai site ----
   if (/(^|\.)impacttech237\.com$/.test(location.hostname)) {
@@ -29,20 +29,20 @@
 
   // ---- formulaire ----
   var form = $('form'), etapes = tous('[data-etape]'), n = 0, envoi = false;
-  var MSG = { nom: 'Écris ton nom.', tel: 'Écris un numéro WhatsApp complet.', entreprise: 'Écris le nom de ton entreprise.', metier: 'Dis-nous ton métier.', ville: 'Écris ta ville et ton pays.', style: 'Dis-nous en quelques mots comment tu l’imagines.', projet: 'Parle-nous un peu de ton activité.', email: 'Cette adresse email semble incomplète.' };
+  var MSG = { nom: 'Écris ton nom.', tel: 'Écris un numéro de téléphone complet.', entreprise: 'Écris le nom de ton entreprise.', metier: 'Dis-nous ton métier.', ville: 'Écris ta ville et ton pays.', projet: 'Parle-nous un peu de ton activité.', email: 'Cette adresse email semble incomplète.' };
   var val = function (k) { return (form.elements[k].value || '').trim(); };
-  var coches = function (k) { return tous('input[name="' + k + '"]:checked').map(function (i) { return i.value; }).join(', '); };
+  var coches = function (k) { return tous('input[name="' + k + '"]:checked').map(function (i) { return i.value; }); };
 
   function bon(c) {
     var v = c.value.trim();
     if (c.name === 'tel') { var d = v.replace(/\D/g, ''); return d.length >= 8 && d.length <= 15; }
-    if (c.name === 'email') return !v || /^\S+@\S+\.\S{2,}$/.test(v);
+    if (c.name === 'email') return /^\S+@\S+\.\S{2,}$/.test(v);
     return !c.required || !!v;
   }
   function marque(c) {
     var ok = bon(c), e = $('e-' + c.name);
     if (!e) return ok;
-    c.setAttribute('aria-invalid', String(!ok)); c.setAttribute('aria-describedby', e.id); e.textContent = ok ? '' : MSG[c.name];
+    c.setAttribute('aria-invalid', String(!ok)); if (!c.hasAttribute('aria-describedby')) c.setAttribute('aria-describedby', e.id); e.textContent = ok ? '' : MSG[c.name];
     return ok;
   }
   var champs = function (f) { return tous('input:not([type=checkbox]):not([type=radio]),textarea', f); };
@@ -68,11 +68,9 @@
   function resume() {
     var u = new URLSearchParams(location.search), src = [u.get('utm_source'), u.get('utm_campaign')].filter(Boolean).join(' / ');
     return [['Métier', val('metier')], ['Ville et pays', val('ville')], ['Activité', val('projet')],
-      ['SITE : les clients doivent pouvoir', coches('site')], ['SITE : comment il doit être', val('style')], ['SITE : modèle aimé', val('modele')], ['Logo', coches('logo')],
-      ['OUTIL : à suivre', coches('outil')], ['OUTIL : utilisateurs', coches('personnes')], ['Vient de', src.slice(0, 120)]]
+      ['SITE : les clients doivent pouvoir', coches('site').join(', ')], ['OUTIL : à suivre', coches('outil').join(', ')], ['Vient de', src.slice(0, 120)]]
       .filter(function (l) { return l[1]; }).map(function (l) { return l[0] + ' : ' + l[1]; }).join('\n');
   }
-  function lienWa() { return WA + encodeURIComponent('Bonjour Impact Tech, je suis ' + val('nom') + ' (' + val('entreprise') + ', ' + val('metier') + '). Je viens de décrire mon projet sur la page cadeau.'); }
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -84,11 +82,14 @@
     envoi = true; var bt = $('suite'); bt.disabled = true; bt.textContent = 'Envoi…'; $('alerte').hidden = true;
     var stop = window.AbortController ? new AbortController() : null, minuteur = stop && setTimeout(function () { stop.abort(); }, 25000);
     fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: stop ? stop.signal : undefined,
-      body: JSON.stringify({ name: val('nom'), phone: val('tel'), email: val('email'), company: val('entreprise'), type: 'Site + outil de gestion', budget: ouverte ? 'Offre fin d’année : 150 000 FCFA (mise en ligne)' : 'Après l’offre : à chiffrer', message: resume() }) })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.ok) throw new Error('refus'); }); })
-      .then(function () {
+      body: JSON.stringify({ name: val('nom'), phone: val('tel'), email: val('email'), company: val('entreprise'), type: 'Site + outil de gestion', budget: ouverte ? 'Offre fin d’année : 150 000 FCFA (mise en ligne)' : 'Après l’offre : à chiffrer', message: resume(),
+        dossier: { presentation: val('projet'), site_actions: coches('site'), outil_suivi: coches('outil') } }) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.ok) throw new Error('refus'); return d; }); })
+      .then(function (d) {
         suivi('Lead'); try { sessionStorage.removeItem(CLE); } catch (x) {}
-        $('merci-nom').textContent = val('nom').split(/\s+/)[0]; $('merci-tel').textContent = val('tel'); document.querySelector('[data-wa-merci]').href = lienWa();
+        $('merci-nom').textContent = val('nom').split(/\s+/)[0]; $('merci-tel').textContent = val('tel'); $('merci-email').textContent = val('email');
+        tous('[data-suite]').forEach(function (e) { e.hidden = !d.dossier; }); tous('[data-sans]').forEach(function (e) { e.hidden = !!d.dossier; });
+        if (d.dossier) { $('ouvrir').href = '/cadeau/dossier/#' + d.dossier; try { localStorage.setItem('cadeau-dossier', d.dossier); } catch (x) {} }
         form.hidden = true; $('merci').hidden = false; $('merci').focus({ preventScroll: true }); form.parentNode.scrollIntoView({ block: 'center' });
       })
       .catch(function () {

@@ -105,3 +105,25 @@ export function notifyAdmin(msg: { subject: string; title: string; lines: string
       ${button(msg.cta || "Ouvrir dans l'admin", msg.url || `${SITE_URL}/admin/`)}`),
   });
 }
+
+/* Dossier de projet d'un prospect : lien secret placé après le #, il n'est
+   donc jamais transmis aux serveurs ni aux outils de mesure. */
+export const dossierUrl = (token: string) => `${SITE_URL}/cadeau/dossier/#${token}`;
+
+export function sendDossierEmail(b: { name: string; email?: string | null; token: string }, kind: "nouveau" | "lien" | "recu") {
+  if (!b.email) return Promise.resolve({ ok: false, error: "Pas d'email" });
+  const m = {
+    nouveau: { s: "Ton dossier de projet : envoie ton logo et tes photos", t: "Ta demande est bien reçue", p: "Il nous reste à connaître ton entreprise. Ouvre ton dossier pour envoyer ton logo, tes photos, tes documents et répondre à quelques questions. Tu peux t'arrêter et reprendre quand tu veux." },
+    lien: { s: "Le lien de ton dossier de projet", t: "Voici ton dossier", p: "Tes réponses et tes fichiers sont gardés. Reprends où tu en étais." },
+    recu: { s: "Ton dossier est bien arrivé", t: "Ton dossier est bien arrivé", p: "On étudie tes réponses et tes fichiers. Ensuite, on ouvre ton espace client, où tu suis ton projet et tu échanges avec nous. Tu peux encore ajouter des fichiers." },
+  }[kind];
+  return sendEmailDetailed({
+    to: b.email, toName: b.name, subject: m.s,
+    html: baseLayout(`
+      <h2 style="margin:0 0 16px;color:#f7efd9;font-size:20px">${m.t}</h2>
+      <p>Bonjour <strong>${escapeHtml(String(b.name).split(" ")[0].slice(0, 40))}</strong>,</p>
+      <p>${m.p}</p>
+      ${button("Ouvrir mon dossier", dossierUrl(b.token))}
+      <p style="font-size:13px">Ce lien est personnel : ne le partage qu'avec les personnes qui travaillent sur ton projet.</p>`),
+  });
+}
